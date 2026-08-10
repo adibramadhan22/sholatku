@@ -1,0 +1,88 @@
+databases:
+  - name: sholatku-db
+    databaseName: sholatku
+    user: sholatku
+    plan: free
+    region: singapore
+
+services:
+  # ---------------------------------------------------------------
+  # Backend API (Express)
+  # ---------------------------------------------------------------
+  - type: web
+    name: sholatku-api
+    env: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    # Runs schema migration + reference-data seed on every start (safe/idempotent) so no
+    # manual shell step is needed after deploy, then starts the API server.
+    startCommand: npm run db:migrate && npm run db:seed && npm run start -w server
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://sholatku-web.onrender.com
+      - key: DB_HOST
+        fromDatabase:
+          name: sholatku-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: sholatku-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: sholatku-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: sholatku-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: sholatku-db
+          property: database
+      - key: DB_MAINTENANCE_DB
+        fromDatabase:
+          name: sholatku-db
+          property: database
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES
+        value: 7d
+      - key: GOOGLE_CLIENT_ID
+        value: ""
+      - key: ALADHAN_BASE_URL
+        value: https://api.aladhan.com/v1
+      - key: EQURAN_BASE_URL
+        value: https://equran.id/api/v2
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX
+        value: "200"
+
+  # ---------------------------------------------------------------
+  # Frontend (React + Vite static build)
+  # ---------------------------------------------------------------
+  - type: web
+    name: sholatku-web
+    env: static
+    region: singapore
+    buildCommand: npm install && npm run build -w client
+    staticPublishPath: client/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://sholatku-api.onrender.com/api
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: ""
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

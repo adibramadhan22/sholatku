@@ -25,12 +25,17 @@ function resolveSsl() {
   return /neon\.tech|render\.com|supabase\.co|amazonaws\.com/.test(host) ? { rejectUnauthorized: false } : false;
 }
 
+// Manually-pasted dashboard env vars (Vercel/Render/etc.) are prone to stray leading/trailing
+// whitespace, which Postgres treats as part of the value (e.g. " neondb" != "neondb") - trim
+// defensively rather than failing with a confusing "database does not exist" error.
+const trim = (v) => (v ?? '').trim();
+
 export const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 5432,
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'sholatku',
+  host: trim(process.env.DB_HOST) || 'localhost',
+  port: Number(trim(process.env.DB_PORT)) || 5432,
+  user: trim(process.env.DB_USER) || 'postgres',
+  password: trim(process.env.DB_PASSWORD),
+  database: trim(process.env.DB_NAME) || 'sholatku',
   max: 10,
   ssl: resolveSsl()
 });

@@ -2,6 +2,7 @@
   "name": "sholatku",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "SholatKu - Aplikasi jadwal sholat harian modern",
   "workspaces": [
     "server",

@@ -14,6 +14,17 @@ types.setTypeParser(1083, (val) => val); // TIME
 types.setTypeParser(1114, (val) => val); // TIMESTAMP WITHOUT TIME ZONE
 types.setTypeParser(20, (val) => parseInt(val, 10)); // BIGINT (e.g. COUNT(*) results)
 
+// Tolerant DB_SSL parsing (strips stray quotes/backticks from copy-pasted env values) with a
+// fallback that auto-detects managed Postgres hosts (Neon, Render, Supabase, RDS) which always
+// require SSL - so a missing/mistyped DB_SSL doesn't silently produce an insecure-connection error.
+function resolveSsl() {
+  const raw = (process.env.DB_SSL || '').trim().toLowerCase().replace(/^['"`]+|['"`]+$/g, '');
+  if (['true', '1', 'yes'].includes(raw)) return { rejectUnauthorized: false };
+  if (['false', '0', 'no'].includes(raw)) return false;
+  const host = process.env.DB_HOST || '';
+  return /neon\.tech|render\.com|supabase\.co|amazonaws\.com/.test(host) ? { rejectUnauthorized: false } : false;
+}
+
 export const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT) || 5432,
@@ -21,7 +32,7 @@ export const pool = new Pool({
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'sholatku',
   max: 10,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+  ssl: resolveSsl()
 });
 
 // Converts mysql-style `?` positional placeholders (used throughout the model layer) into
